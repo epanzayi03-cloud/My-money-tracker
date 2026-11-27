@@ -1,0 +1,542 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>My Money Tracker</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ font-family:Arial,sans-serif;
+ background:#f3f5f9;
+ color:#172033;
+ padding-bottom:35px
+}
+header{
+ background:#101827;
+ color:white;
+ padding:24px 18px;
+}
+header h1{font-size:23px;margin-bottom:7px}
+header p{color:#b9c4d5;font-size:13px}
+.container{max-width:850px;margin:auto;padding:16px}
+.card{
+ background:white;
+ border-radius:15px;
+ padding:18px;
+ margin-bottom:15px;
+ box-shadow:0 3px 12px rgba(0,0,0,.045)
+}
+.balance{
+ background:linear-gradient(135deg,#172c50,#176b58);
+ color:white;
+ padding:24px;
+ border-radius:16px;
+ margin-bottom:15px
+}
+.balance small{color:#d1e9e0}
+.balance h2{font-size:30px;margin:12px 0}
+.stats{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+ margin-bottom:15px
+}
+.stat{
+ background:white;
+ padding:17px;
+ border-radius:13px
+}
+.stat p{font-size:12px;color:#687386;margin-bottom:9px}
+.stat h3{font-size:19px;overflow-wrap:anywhere}
+.green{color:#159768}
+.red{color:#e34d5b}
+h2.section{font-size:18px;margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:bold;margin:12px 0 7px}
+input,select{
+ width:100%;
+ padding:13px;
+ border:1px solid #dce1e9;
+ border-radius:9px;
+ font-size:15px;
+ background:white;
+ color:#172033
+}
+button{
+ border:0;
+ padding:13px 16px;
+ border-radius:9px;
+ font-weight:bold;
+ font-size:14px;
+ cursor:pointer
+}
+.primary{background:#176b58;color:white;width:100%;margin-top:16px}
+.secondary{background:#e9f1ee;color:#176b58}
+.danger{background:#fff0f0;color:#d83e4d}
+.row{display:flex;gap:10px;align-items:center}
+.row>*{flex:1}
+.filters{display:flex;gap:8px;margin-bottom:14px}
+.filters button{flex:1;background:#eef1f6;color:#536074}
+.filters button.active{background:#176b58;color:white}
+.transaction{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ padding:13px 0;
+ border-bottom:1px solid #edf0f4
+}
+.transaction:last-child{border:0}
+.transaction .details{flex:1;min-width:0}
+.details strong{display:block;font-size:14px}
+.details small{color:#8992a2;font-size:12px}
+.transaction .money{text-align:right;font-weight:bold;font-size:14px}
+.transaction button{padding:7px;margin-top:5px;font-size:11px}
+.empty{text-align:center;color:#8b95a5;padding:25px 5px}
+.category-row{margin:13px 0}
+.category-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
+.bar{height:9px;background:#edf0f4;border-radius:10px;overflow:hidden}
+.fill{height:100%;background:#176b58;border-radius:10px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.actions button{width:100%}
+footer{text-align:center;color:#8992a2;font-size:12px;padding:15px}
+@media(max-width:380px){
+ .stats{grid-template-columns:1fr}
+ .balance h2{font-size:25px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h1>MY MONEY TRACKER</h1>
+ <p>Take control of your money, one day at a time.</p>
+</header>
+
+<main class="container">
+
+ <section class="balance">
+  <small>YOUR AVAILABLE BALANCE</small>
+  <h2 id="balance">RWF 0</h2>
+  <small id="today"></small>
+ </section>
+
+ <section class="stats">
+  <div class="stat">
+   <p>TOTAL INCOME</p>
+   <h3 class="green" id="income">RWF 0</h3>
+  </div>
+  <div class="stat">
+   <p>TOTAL EXPENSES</p>
+   <h3 class="red" id="expenses">RWF 0</h3>
+  </div>
+ </section>
+
+ <section class="card">
+  <h2 class="section">Add Transaction</h2>
+
+  <form id="transactionForm">
+
+   <label>Transaction type</label>
+   <select id="type">
+    <option value="expense">Expense</option>
+    <option value="income">Income</option>
+   </select>
+
+   <label>Amount (RWF)</label>
+   <input type="number" id="amount" placeholder="e.g. 5000" min="1" step="1" required>
+
+   <label>Category</label>
+   <select id="category"></select>
+
+   <label>Date</label>
+   <input type="date" id="date" required>
+
+   <label>Description</label>
+   <input type="text" id="description" placeholder="e.g. Lunch, transport, allowance" maxlength="100">
+
+   <button class="primary" type="submit">+ Save Transaction</button>
+  </form>
+ </section>
+
+ <section class="card">
+  <h2 class="section">My Financial Overview</h2>
+  <label>Opening balance (money you already have)</label>
+  <input type="number" id="opening" min="0" step="1" placeholder="Enter starting balance">
+  <p style="font-size:12px;color:#8992a2;margin-top:8px">
+   This is your starting money, not new income.
+  </p>
+ </section>
+
+ <section class="card">
+  <h2 class="section">Spending by Category</h2>
+  <div id="categories">
+   <p class="empty">No spending data yet.</p>
+  </div>
+ </section>
+
+ <section class="card">
+  <h2 class="section">Transaction History</h2>
+
+  <input type="search" id="search" placeholder="Search transactions...">
+
+  <div class="filters" style="margin-top:13px">
+   <button class="active" data-filter="all">All</button>
+   <button data-filter="income">Income</button>
+   <button data-filter="expense">Expenses</button>
+  </div>
+
+  <div id="history"></div>
+ </section>
+
+ <section class="card">
+  <h2 class="section">My Data</h2>
+  <div class="actions">
+   <button class="secondary" id="export">Export CSV</button>
+   <button class="secondary" id="backup">Backup JSON</button>
+   <button class="secondary" id="restore">Restore Backup</button>
+   <button class="danger" id="clear">Clear All</button>
+  </div>
+  <input type="file" id="backupFile" accept=".json,application/json" hidden>
+  <p style="font-size:12px;color:#8992a2;margin-top:12px">
+   Your records are saved in this browser. Export backups regularly.
+  </p>
+ </section>
+
+</main>
+
+<footer>
+ MY MONEY TRACKER · Manage your money wisely.
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+const categories = {
+ income:["Allowance","Salary","Business","Freelancing","Gift","Other Income"],
+ expense:["Food","Transport","Education","Accommodation",
+ "Internet & Airtime","Shopping","Entertainment","Health","Other"]
+};
+
+let transactions = [];
+let activeFilter = "all";
+let opening = 0;
+
+const STORAGE_KEY = "myMoneyTracker_v1";
+
+function money(value){
+ return "RWF " + Math.round(value).toLocaleString("en-US");
+}
+
+function localDate(){
+ const d = new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function save(){
+ try{
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({
+   transactions,opening
+  }));
+ }catch(e){
+  alert("Storage is full or unavailable. Export a backup.");
+ }
+}
+
+function load(){
+ try{
+  const data = JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");
+  if(Array.isArray(data.transactions)){
+   transactions = data.transactions.filter(t =>
+    t && Number.isFinite(t.amount) &&
+    ["income","expense"].includes(t.type)
+   );
+  }
+  opening = Math.max(0,Number(data.opening)||0);
+ }catch(e){
+  transactions=[];
+  opening=0;
+ }
+ $("opening").value=opening;
+}
+
+function updateCategories(){
+ const type=$("type").value;
+ $("category").innerHTML="";
+ categories[type].forEach(c=>{
+  const option=document.createElement("option");
+  option.value=c;
+  option.textContent=c;
+  $("category").appendChild(option);
+ });
+}
+
+function render(){
+ const income=transactions
+ .filter(t=>t.type==="income")
+ .reduce((s,t)=>s+t.amount,0);
+
+ const expenses=transactions
+ .filter(t=>t.type==="expense")
+ .reduce((s,t)=>s+t.amount,0);
+
+ $("balance").textContent=money(opening+income-expenses);
+ $("income").textContent=money(income);
+ $("expenses").textContent=money(expenses);
+
+ renderHistory();
+ renderCategories();
+}
+
+function renderHistory(){
+ const search=$("search").value.toLowerCase();
+
+ const list=[...transactions].reverse().filter(t=>{
+  const matchesFilter=activeFilter==="all"||t.type===activeFilter;
+  const text=(t.description+" "+t.category+" "+t.date).toLowerCase();
+  return matchesFilter&&text.includes(search);
+ });
+
+ const history=$("history");
+ history.innerHTML="";
+
+ if(!list.length){
+  history.innerHTML='<p class="empty">No transactions found.</p>';
+  return;
+ }
+
+ list.forEach(t=>{
+  const item=document.createElement("div");
+  item.className="transaction";
+
+  const details=document.createElement("div");
+  details.className="details";
+
+  const title=document.createElement("strong");
+  title.textContent=t.category;
+
+  const subtitle=document.createElement("small");
+  subtitle.textContent=(t.description||t.type)+" · "+t.date;
+
+  details.append(title,subtitle);
+
+  const right=document.createElement("div");
+  right.className="money";
+
+  const amount=document.createElement("div");
+  amount.className=t.type==="income"?"green":"red";
+  amount.textContent=(t.type==="income"?"+":"-")+money(t.amount);
+
+  const del=document.createElement("button");
+  del.className="danger";
+  del.textContent="Delete";
+  del.onclick=()=>{
+   if(confirm("Delete this transaction?")){
+    transactions=transactions.filter(x=>x.id!==t.id);
+    save();
+    render();
+   }
+  };
+
+  right.append(amount,del);
+  item.append(details,right);
+  history.appendChild(item);
+ });
+}
+
+function renderCategories(){
+ const totals={};
+ transactions.filter(t=>t.type==="expense").forEach(t=>{
+  totals[t.category]=(totals[t.category]||0)+t.amount;
+ });
+
+ const values=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+ const total=values.reduce((s,v)=>s+v[1],0);
+
+ $("categories").innerHTML="";
+
+ if(!total){
+  $("categories").innerHTML='<p class="empty">No spending data yet.</p>';
+  return;
+ }
+
+ values.forEach(([name,value])=>{
+  const percent=value/total*100;
+
+  const wrap=document.createElement("div");
+  wrap.className="category-row";
+
+  const head=document.createElement("div");
+  head.className="category-head";
+
+  const title=document.createElement("strong");
+  title.textContent=name;
+
+  const amount=document.createElement("span");
+  amount.textContent=money(value)+" ("+percent.toFixed(1)+"%)";
+
+  head.append(title,amount);
+
+  const bar=document.createElement("div");
+  bar.className="bar";
+
+  const fill=document.createElement("div");
+  fill.className="fill";
+  fill.style.width=percent+"%";
+
+  bar.appendChild(fill);
+  wrap.append(head,bar);
+  $("categories").appendChild(wrap);
+ });
+}
+
+$("transactionForm").addEventListener("submit",e=>{
+ e.preventDefault();
+
+ const amount=Number($("amount").value);
+
+ if(!Number.isSafeInteger(amount)||amount<=0){
+  alert("Enter a valid whole-number amount.");
+  return;
+ }
+
+ const transaction={
+  id:Date.now().toString()+"-"+Math.random().toString(36).slice(2),
+  type:$("type").value,
+  amount,
+  category:$("category").value,
+  description:$("description").value.trim(),
+  date:$("date").value
+ };
+
+ transactions.push(transaction);
+ save();
+ render();
+
+ $("amount").value="";
+ $("description").value="";
+ $("date").value=localDate();
+
+ alert("Transaction saved successfully!");
+});
+
+$("type").addEventListener("change",updateCategories);
+
+$("opening").addEventListener("change",()=>{
+ const value=Number($("opening").value);
+
+ if(!Number.isSafeInteger(value)||value<0){
+  alert("Enter a valid opening balance.");
+  $("opening").value=opening;
+  return;
+ }
+
+ opening=value;
+ save();
+ render();
+});
+
+document.querySelectorAll("[data-filter]").forEach(button=>{
+ button.addEventListener("click",()=>{
+  activeFilter=button.dataset.filter;
+
+  document.querySelectorAll("[data-filter]").forEach(b=>{
+   b.classList.toggle("active",b===button);
+  });
+
+  renderHistory();
+ });
+});
+
+$("search").addEventListener("input",renderHistory);
+
+function download(content,name,type){
+ const blob=new Blob([content],{type});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download=name;
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$("export").onclick=()=>{
+ const rows=[
+  ["Date","Type","Category","Amount RWF","Description"],
+  ...transactions.map(t=>[
+   t.date,t.type,t.category,t.amount,t.description
+  ])
+ ];
+
+ const csv=rows.map(row=>row.map(value=>
+  '"'+String(value).replace(/"/g,'""')+'"'
+ ).join(",")).join("\r\n");
+
+ download("\uFEFF"+csv,"my-money-records.csv","text/csv;charset=utf-8");
+};
+
+$("backup").onclick=()=>{
+ const data=JSON.stringify({transactions,opening},null,2);
+ download(data,"my-money-backup.json","application/json");
+};
+
+$("restore").onclick=()=>{
+ $("backupFile").click();
+};
+
+$("backupFile").onchange=async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+
+ try{
+  const data=JSON.parse(await file.text());
+
+  if(!data||!Array.isArray(data.transactions)||
+     !Number.isFinite(Number(data.opening))||Number(data.opening)<0||
+     !data.transactions.every(t=>
+      t&&Number.isSafeInteger(t.amount)&&t.amount>0&&
+      ["income","expense"].includes(t.type)&&
+      typeof t.id==="string"&&typeof t.date==="string"&&
+      typeof t.category==="string"&&typeof t.description==="string"
+     )){
+   throw new Error("Invalid backup");
+  }
+
+  if(confirm("Replace your current records with this backup?")){
+   transactions=data.transactions;
+   opening=Number(data.opening);
+   save();
+   $("opening").value=opening;
+   render();
+   alert("Backup restored!");
+  }
+ }catch(err){
+  alert("Invalid backup file.");
+ }
+ e.target.value="";
+};
+
+$("clear").onclick=()=>{
+ if(confirm("Delete ALL your transactions and reset your balance?")){
+  transactions=[];
+  opening=0;
+  save();
+  $("opening").value=0;
+  render();
+ }
+};
+
+load();
+$("date").value=localDate();
+$("today").textContent=new Date().toLocaleDateString(
+ "en-GB",{weekday:"long",year:"numeric",month:"long",day:"numeric"}
+);
+updateCategories();
+render();
+</script>
+
+</body>
+</html>
